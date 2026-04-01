@@ -1,0 +1,349 @@
+Objective
+Build a secure, browser-based SFTP file manager. You will learn to handle server-side credential management, implement high-performance file streaming with Node.js and Next.js Route Handlers, and build a responsive frontend with React Suspense. This project is crucial for creating tools that safely interact with legacy file systems and demonstrates advanced skills in full-stack development, security, and performance optimization.
+
+Description
+Background
+The Simple File Transfer Protocol (SFTP) is a network protocol that provides file access, file transfer, and file management over any reliable data stream. Despite the rise of cloud storage, SFTP remains a cornerstone for enterprise data exchange, system administration, and legacy system integration. However, building a web interface for an SFTP server presents a significant security challenge: browser-based JavaScript cannot directly handle the SSH connections SFTP relies on, and exposing server credentials to the client is a critical security vulnerability.
+
+This task challenges you to build a secure bridge: a web application that acts as a client to an SFTP server, but where all sensitive operations and credentials are managed exclusively on the server side. You will use a Node.js backend (within a Next.js application) to connect to the SFTP server, exposing a safe RESTful API to your frontend. The key to building a high-performance and scalable solution is mastering Node.js streams. Instead of buffering large files into memory—which can crash your server—you will stream data directly from the SFTP source to the HTTP response, and from an HTTP upload to the SFTP destination. This project combines backend API design, frontend development with modern React features like Suspense, and a deep understanding of data streaming and security best practices.
+
+Implementation Details
+Follow these steps to build the application. Your primary goal is to create a secure, performant, and user-friendly interface for an SFTP server, all running within a containerized environment.
+
+Step 1: Project Setup and SFTP Server
+Your entire environment, including the application and the test SFTP server, must be managed via Docker Compose. This ensures a consistent development and evaluation environment.
+
+Initialize a Next.js Project: Use your preferred method to create a new Next.js application with TypeScript.
+Setup Test SFTP Server: You will use the atmoz/sftp Docker image for local testing. Your docker-compose.yml should define this service.
+Environment Configuration: Your application must read SFTP credentials from environment variables. Create a .env.example file to document these.
+Here is a template for your .env.example file:
+
+# .env.example
+# Credentials for the test SFTP server
+SFTP_HOST=sftp
+SFTP_PORT=22
+SFTP_USER=testuser
+SFTP_PASSWORD=testpass
+
+# Application configuration
+NEXT_PUBLIC_API_BASE_URL=http://localhost:3000
+Step 2: Backend API Implementation
+Create API Route Handlers in Next.js to interact with the SFTP server. All SFTP logic must reside on the server; the client should only interact with your API.
+
+Implement a connection management module (e.g., lib/sftp.ts) to handle the ssh2 client lifecycle. This module should reuse connections where possible to avoid the overhead of reconnecting for every request.
+Implement API endpoints for listing, downloading, uploading, deleting, and renaming files as specified in the core requirements.
+Ensure all endpoints properly handle errors, such as connection failures or permission issues, and return appropriate HTTP status codes without leaking sensitive server information.
+Step 3: Frontend Interface
+Build the user interface using React components. The UI should consist of three main parts: a collapsible directory tree on the left, a main panel showing the contents of the selected directory, and breadcrumb navigation at the top.
+
+Use Next.js Server Components to render the initial directory view for a fast first-page load.
+Use client-side data fetching to update the view as the user navigates through directories.
+Implement React Suspense to show skeleton loaders while directory contents are being fetched, providing a smooth user experience.
+Step 4: File Operations and Previews
+Implement the core file management features.
+
+Uploads: Use XMLHttpRequest on the frontend to monitor upload progress. The backend should use a library like busboy to stream the uploaded file directly to the SFTP server.
+Downloads: The download API endpoint must stream the file directly from the SFTP server to the client. This involves piping the SFTP read stream to the Next.js Response object. Implement support for AbortController to cancel downloads cleanly.
+Previews: Create a preview panel that can display common file types like text, images, JSON, and Markdown. For unsupported types, display file metadata.
+Step 5: Submission Artifacts Checklist
+Ensure your submission includes all of the following artifacts in your git repository's root directory.
+
+ docker-compose.yml # Orchestrates the Next.js app and SFTP server.
+ Dockerfile # For the Next.js application.
+ .env.example # Documents all required environment variables.
+ submission.json # Contains test credentials as per req-submission-config.
+ README.md # Detailed project documentation.
+ /src or /app # All application source code.
+ /tests # (Recommended) Unit and integration tests.
+Implementation Guidelines
+These are advisory guidelines to help you build a more robust and professional application.
+
+SFTP Connection Management: Creating a new SSH connection for every API request is inefficient and can lead to performance bottlenecks. Consider implementing a connection pool or a singleton pattern for your SFTP client instance. Your connection logic should also handle idle timeouts and graceful disconnection when the application shuts down.
+
+Security Best Practices: Your API is a proxy to a powerful backend service. Be mindful of security vulnerabilities. Sanitize all user-provided input, especially file paths. Implement checks to prevent path traversal attacks (e.g., ensuring paths like ../../etc/passwd are rejected). Your API should never expose raw error messages from the SFTP library to the client.
+
+Error Handling: A robust application anticipates failure. Your backend should map different SFTP errors (e.g., NO_SUCH_FILE, PERMISSION_DENIED) to appropriate HTTP status codes (e.g., 404, 403). The frontend should interpret these codes to display user-friendly error messages, such as "File not found" or "You do not have permission to perform this action."
+
+State Management: For the frontend, managing the state of the directory tree and file list can be complex. Consider using a state management library or React Context to keep the UI consistent, especially if you plan to implement features like multi-file selection or drag-and-drop.
+
+FAQ
+Q: Why use XMLHttpRequest for uploads instead of fetch? A: While fetch is more modern, XMLHttpRequest provides a simple, built-in mechanism for tracking upload progress via the progress event, which is a requirement of this task (req-frontend-upload-ui). Although ReadableStream upload streaming with fetch is possible, it is more complex to implement progress tracking.
+
+Q: How can I test that my file streaming is working correctly? A: To test downloads (req-streaming-performance), you can monitor your application's memory usage while downloading a large (e.g., 500MB) file. If implemented correctly, the memory should not increase significantly. For uploads, you can add server-side logs to observe that data chunks are being received and written incrementally.
+
+Q: How should I handle the SFTP connection if the server becomes unavailable? A: Your connection management logic should implement a retry mechanism with exponential backoff. If a connection is lost, the application should attempt to reconnect a few times before failing. The UI should reflect this state, perhaps with a "Reconnecting..." indicator.
+
+Q: What if a file type isn't supported by the previewer? A: As per req-frontend-preview, for unsupported file types, the preview panel should display the file's metadata (name, size, modification date) and a prominent "Download" button.
+
+Q: Can I use a UI component library other than Tailwind CSS? A: Yes, you have the freedom to choose your preferred UI libraries or frameworks, as long as the functional and accessibility requirements of the task are met.
+
+Core Requirements
+1.
+The project must be fully containerized using Docker Compose for one-command setup.
+
+File Location: docker-compose.yml at the project root.
+
+Required Services:
+
+app: Your Next.js application.
+sftp: The atmoz/sftp test server.
+Service sftp Configuration:
+
+Must use the atmoz/sftp image.
+Must be configured with a static user and password for testing.
+The command should be: testuser:testpass:::upload to create a user testuser with password testpass and an initial /upload directory.
+Service app Configuration:
+
+Must be built from a Dockerfile in the repository.
+Must include a healthcheck that verifies the application is running.
+Must use depends_on to wait for the sftp service to be healthy before starting.
+Verification:
+
+Run docker-compose up --build -d.
+Verify that both app and sftp containers start and become healthy within 2 minutes.
+Verify that the application is accessible and can connect to the SFTP server using the defined credentials.
+2.
+All environment variables required to run the application must be documented in a .env.example file.
+
+File Location: .env.example at the project root.
+
+Required Variables:
+
+Variable	Description
+SFTP_HOST	Hostname of the SFTP server (should match the service name in docker-compose.yml).
+SFTP_PORT	Port for the SFTP server.
+SFTP_USER	Username for authentication.
+SFTP_PASSWORD	Password for authentication.
+Verification:
+
+Check for the existence of the .env.example file.
+Parse the file and confirm that all required variables are present with placeholder values.
+3.
+A submission.json file must be present at the root of the repository to provide test credentials for automated evaluation.
+
+File Location: submission.json at the project root.
+
+Required Schema:
+
+{
+  "sftp_credentials": {
+    "host": "sftp",
+    "port": 22,
+    "username": "testuser",
+    "password": "testpass"
+  },
+  "test_paths": {
+    "base_directory": "/upload",
+    "test_file_to_download": "/upload/test-download.txt"
+  }
+}
+Verification:
+
+Check for the existence and parseability of the submission.json file.
+Verify the JSON structure matches the specified schema.
+The values must match the credentials used to set up the atmoz/sftp container.
+4.
+Implement an API endpoint to list the contents of a directory on the SFTP server.
+
+Endpoint: GET /api/sftp/list
+
+Query Parameters:
+
+path: string (required) - The absolute path of the directory to list (e.g., /upload).
+Response Schema (200 OK):
+
+[
+  {
+    "name": "string",
+    "type": "d | - | l",
+    "size": "number",
+    "modifyTime": "number (Unix timestamp in milliseconds)",
+    "rights": {
+      "user": "string (e.g., rwx)",
+      "group": "string (e.g., r-x)",
+      "other": "string (e.g., r-x)"
+    }
+  }
+]
+Error Responses:
+
+400 Bad Request: If the path parameter is missing.
+404 Not Found: If the directory does not exist.
+403 Forbidden: If permissions are insufficient.
+Verification:
+
+Seed the SFTP server with a directory containing at least one file and one subdirectory.
+Send a GET request to /api/sftp/list?path=/upload.
+Verify the status code is 200.
+Verify the response is a JSON array where each object matches the specified schema.
+5.
+Implement an API endpoint that streams a file from the SFTP server to the client.
+
+Endpoint: GET /api/sftp/download
+
+Query Parameters:
+
+path: string (required) - The absolute path of the file to download.
+Success Response (200 OK):
+
+Body: The raw binary content of the file.
+Headers:
+Content-Type: application/octet-stream
+Content-Disposition: attachment; filename="<filename>"
+Content-Length: The size of the file in bytes.
+Verification:
+
+Create a test file on the SFTP server.
+Send a GET request to /api/sftp/download?path=/path/to/file.
+Verify the status code is 200 and all required headers are present and correctly formatted.
+Verify the downloaded file content matches the original file.
+6.
+The file download endpoint must stream data efficiently without buffering the entire file in server memory.
+
+Behavior: When downloading a large file, the application server's memory usage should remain stable.
+
+Verification:
+
+Create a large file (e.g., 200MB) on the SFTP server.
+Monitor the memory usage of the app container process.
+Initiate a download of the large file via the req-api-download endpoint.
+Assert that the server process's memory usage increases by no more than 10MB during the entire download. This confirms that the file is being streamed and not loaded into a buffer.
+7.
+The file download stream must be cleanly terminated on the server if the client aborts the download.
+
+Behavior: If a client initiates a download and then closes the connection, the underlying SFTP read stream must be destroyed to prevent resource leaks.
+
+Verification:
+
+Add logging to the server-side download handler to log when an SFTP stream is created and when it is destroyed (e.g., on the stream's close or finish event).
+Use a script (e.g., curl) to start downloading a large file from the req-api-download endpoint.
+Terminate the script mid-download (e.g., with Ctrl+C).
+Check the application server logs to confirm that the SFTP stream destruction event was logged shortly after the client disconnected.
+8.
+Implement an API endpoint to upload a file to the SFTP server via a multipart/form-data request.
+
+Endpoint: POST /api/sftp/upload
+
+Request Body: multipart/form-data with two fields:
+
+path: string - The destination directory on the SFTP server.
+file: file - The file blob to be uploaded.
+Server-Side Logic:
+
+The server must stream the file content directly to the SFTP write stream.
+A file size limit of 100MB must be enforced. Uploads exceeding this limit should be rejected with a 413 Payload Too Large status.
+Success Response (201 Created):
+
+{
+  "message": "File uploaded successfully",
+  "filePath": "/path/to/new/file.txt"
+}
+Verification:
+
+Send a POST request with a valid file (<100MB) and path.
+Verify the status code is 201 and the response body matches the schema.
+Verify the file exists on the SFTP server with the correct content.
+Send a POST request with a file >100MB. Verify the status code is 413.
+9.
+Implement an API endpoint to delete a file or an empty directory from the SFTP server.
+
+Endpoint: DELETE /api/sftp/delete
+
+Query Parameters:
+
+path: string (required) - The absolute path of the file or empty directory to delete.
+Success Response (200 OK):
+
+{
+  "message": "Resource deleted successfully",
+  "path": "/path/to/deleted/resource"
+}
+Verification:
+
+Create a test file on the SFTP server.
+Send a DELETE request to /api/sftp/delete?path=/path/to/file.
+Verify the status code is 200.
+Verify the file no longer exists on the SFTP server.
+10.
+Implement an API endpoint to rename or move a file or directory.
+
+Endpoint: PATCH /api/sftp/rename
+
+Request Body Schema:
+
+{
+  "fromPath": "string",
+  "toPath": "string"
+}
+Success Response (200 OK):
+
+{
+  "message": "Resource renamed successfully",
+  "fromPath": "/path/to/old/resource",
+  "toPath": "/path/to/new/resource"
+}
+Verification:
+
+Create a test file original.txt.
+Send a PATCH request with fromPath: "/upload/original.txt" and toPath: "/upload/renamed.txt".
+Verify the status is 200.
+Verify that original.txt no longer exists and renamed.txt exists.
+11.
+The user interface must contain the main layout elements for file navigation, each identifiable by a data-test-id attribute.
+
+Required Elements:
+
+A container for the directory tree view: data-test-id="directory-tree"
+A container for the main file and folder listing: data-test-id="file-list-view"
+A container for breadcrumb navigation: data-test-id="breadcrumbs"
+Verification:
+
+Launch the application in a headless browser.
+Query for elements with the specified data-test-id attributes.
+Verify that all three elements are present in the DOM.
+12.
+When a user navigates to a directory, its contents must be rendered in the main view.
+
+Behavior: After the API call to req-api-list completes, the file list view must be populated with items representing files and directories.
+
+Required Attributes:
+
+Each rendered directory must have data-test-id="dir-item".
+Each rendered file must have data-test-id="file-item".
+Verification:
+
+Seed a test directory on the SFTP server with 2 subdirectories and 3 files.
+Load the application, pointing to the test directory.
+Use a testing tool (like Playwright) to count the elements.
+Verify that there are exactly 2 elements with data-test-id="dir-item" and 3 elements with data-test-id="file-item".
+13.
+The UI must provide real-time feedback for file uploads, including a progress bar.
+
+Behavior: When a file upload is in progress, a progress bar element must be visible, updating its value as the upload proceeds.
+
+Required Element:
+
+A progress indicator element (e.g., <progress> or a <div>) must have data-test-id="upload-progress-bar".
+Verification:
+
+Initiate a file upload using a headless browser.
+Immediately query the DOM for an element with data-test-id="upload-progress-bar" and verify its existence.
+(Optional) Monitor the element's value or style.width attribute and verify that it changes over time.
+Verify the element is removed after the upload completes successfully.
+14.
+The application must include a preview panel for viewing the content of supported file types.
+
+Behavior: Clicking a 'Preview' action for a file opens a panel displaying its content or metadata.
+
+Required Elements:
+
+The main preview panel container: data-test-id="preview-panel".
+For plain text files: A <pre> tag with data-test-id="preview-text" inside the panel.
+For image files: An <img> tag with data-test-id="preview-image" inside the panel.
+For unsupported files: A <div> with data-test-id="preview-unsupported" showing metadata.
+Verification:
+
+Create a .txt file, a .png file, and a .zip file on the SFTP server.
+Simulate a click to preview the .txt file. Verify the preview-panel and preview-text elements appear.
+Simulate a click to preview the .png file. Verify the preview-panel and preview-image elements appear.
+Simulate a click to preview the .zip file. Verify the preview-panel and preview-unsupported elements appear.
