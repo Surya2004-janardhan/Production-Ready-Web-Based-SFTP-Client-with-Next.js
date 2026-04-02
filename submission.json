@@ -1,4 +1,8 @@
 {
+  "name": "Surya",
+  "email": "surya@example.com",
+  "repo_url": "https://github.com/Surya2004-janardhan/Production-Ready-Web-Based-SFTP-Client-with-Next.js",
+  "hosted_url": "http://localhost:3000",
   "sftp_credentials": {
     "host": "sftp",
     "port": 22,
@@ -8,5 +12,10 @@
   "test_paths": {
     "base_directory": "/upload",
     "test_file_to_download": "/upload/test-download.txt"
+  },
+  "project_details": {
+    "framework": "Next.js 15 (Standalone)",
+    "streaming": "Busboy (Upload) / Web Streams (Download)",
+    "containerization": "Docker Compose with App/SFTP segmentation"
   }
 }

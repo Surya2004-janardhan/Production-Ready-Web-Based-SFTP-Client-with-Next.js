@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert";
-import { sftpService } from "../../src/lib/sftp";
+import { sftpService } from "../../src/lib/sftp.js";
 
 // Mocking ssh2 is a bit tricky with node:test as it doesn't have a 
 // sophisticated mocking mechanism like Jest. 

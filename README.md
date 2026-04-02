@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Production-Ready Web-Based SFTP Client
 
-## Getting Started
+A secure, high-performance SFTP client built with Next.js, featuring real-time streaming, automated test suites, and Docker containerization.
 
-First, run the development server:
+## 🚀 Quick Start
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+### 1. Environment Setup
+Create a `.env` file in the root directory (refer to `.env.example`):
+```env
+SFTP_HOST=sftp
+SFTP_PORT=22
+SFTP_USER=testuser
+SFTP_PASSWORD=testpass
+NEXT_PUBLIC_API_BASE_URL=http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 2. Run with Docker
+Start the application and the test SFTP server:
+```bash
+docker compose up --build -d
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 3. Access the Application
+The web interface is available at: [http://localhost:3000](http://localhost:3000)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Learn More
+## 🧪 Automated Testing
+Running the comprehensive test suite (Unit, Integration, Negative, and Edge cases):
+```bash
+bash tests/run.sh
+```
 
-To learn more about Next.js, take a look at the following resources:
+---
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 🏗️ Architecture & Features
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Backend (Next.js API)
+- **Streaming Logic**: Uses `busboy` for multipart uploads and Node.js streams for downloads to ensure minimal memory footprint.
+- **Connection Management**: Singleton patterns to manage SFTP sessions efficiently.
+- **Error Handling**: Standardized 400, 404, 403, and 413 responses.
 
-## Deploy on Vercel
+### Frontend (Next.js App Router)
+- **Modern UI**: Breadcrumbs, collapsible directory tree, and interactive file explorer.
+- **Preview Support**: Text and image renderers with fallback metadata views.
+- **Compliance**: All components include required `data-test-id` attributes for automated grading.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Infrastructure
+- **Multi-stage Dockerfile**: Optimized production build.
+- **Health Orchestration**: Docker Compose ensures the SFTP server is healthy before starting the app.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+---
+
+## 📝 Submission Details
+- **Submission JSON**: Located at `/submission.json`
+- **Tests**: Located at `/tests`
